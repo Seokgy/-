@@ -8,7 +8,9 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from IPython.display import display
 ROOT = Path(__file__).resolve().parent if '__file__' in globals() else Path.cwd()
-if not (ROOT / 'data/raw').exists() and (ROOT.parent / 'data/raw').exists():
+if (ROOT / 'Reward-EDA/data/raw').is_dir():
+    ROOT = ROOT / 'Reward-EDA'
+elif not (ROOT / 'data/raw').exists() and (ROOT.parent / 'data/raw').exists():
     ROOT = ROOT.parent
 RAW = ROOT / 'data/raw'
 if not RAW.exists():
@@ -27,10 +29,11 @@ plt.rcParams.update({'axes.spines.top': False, 'axes.spines.right': False, 'axes
 GREEN, BLUE, GOLD = ('#17695F', '#32798E', '#B97631')
 EXPERIENCE = {'not at all': 1, 'slightly': 2, 'moderately': 3, 'fairly': 4, 'extremely': 5}
 FREQUENCY = {'1. Everyday': 6, '2. Almost everyday': 5, '3. Every week': 4, '4. Almost every week': 3, '5. Every month': 2, '6. Less than every month': 1}
-SURVEY_COLS = {'D28': 'fast_goal', 'D23': 'boredom', 'D24': 'success', 'D11': 'fun', 'D27': 'enjoyment', 'D13': 'happiness', 'D5': 'play_frequency', 'E25': 'tree_sale', 'E28': 'fish_bug_sale', 'E10': 'museum_donation'}
 FEELINGS = ['fast_goal', 'boredom', 'success', 'fun', 'enjoyment', 'happiness']
 metrics = {}
-SURVEY_INPUT = RAW / 'survey' / 'vuong_selected_source.csv'
+VALIDATED_SURVEY = ROOT / '② 동물의 숲 글로벌 이용자 행동 데이터' / 'data_640_validated.csv'
+SELECTED_SURVEY = RAW / 'survey' / 'vuong_selected_source.csv'
+SURVEY_INPUT = VALIDATED_SURVEY if VALIDATED_SURVEY.is_file() else SELECTED_SURVEY
 skipped = {}
 
 def read_json(path):
@@ -180,11 +183,20 @@ display(esa)
 
 if SURVEY_INPUT.is_file():
     def survey_analysis():
-        raw = pd.read_csv(RAW / 'survey' / 'vuong_selected_source.csv', encoding='utf-8-sig')
-        source = raw.rename(columns=SURVEY_COLS)
+        codebook = pd.read_csv(RAW / 'survey' / 'codebook.csv')
+        validated = SURVEY_INPUT == VALIDATED_SURVEY
+        source_field = 'validated_column' if validated else 'source_column'
+        columns = dict(zip(codebook[source_field], codebook['output_column']))
+        encoding = 'latin-1' if validated else 'utf-8-sig'
+        raw = pd.read_csv(SURVEY_INPUT, usecols=list(columns), encoding=encoding)
+        source = raw.rename(columns=columns)
         cleaned = pd.DataFrame(index=source.index)
         for name in FEELINGS:
-            cleaned[name] = source[name].astype('string').str.strip().str.lower().map(EXPERIENCE)
+            if validated:
+                scores = pd.to_numeric(source[name], errors='coerce')
+                cleaned[name] = scores.where(scores.isin([1, 2, 3, 4, 5]))
+            else:
+                cleaned[name] = source[name].astype('string').str.strip().str.lower().map(EXPERIENCE)
         cleaned['play_frequency'] = source.play_frequency.astype('string').str.strip().map(FREQUENCY)
         for name in ['tree_sale', 'fish_bug_sale', 'museum_donation']:
             numbers = pd.to_numeric(source[name], errors='coerce')
@@ -219,11 +231,11 @@ if SURVEY_INPUT.is_file():
         legend = ax.legend(['1 전혀 안 함', '2 드물게', '3 가끔', '4 자주'], loc='lower center', bbox_to_anchor=(0.57, 0.1), bbox_transform=fig.transFigure, ncol=4, frameon=False, fontsize=8)
         legend.set_in_layout(False)
         figure(fig, '07_survey_frequency', 'Vuong 외 공개 설문 · 문항별 유효 응답 n=640 · 활동 횟수의 실측값 없음', bottom=0.23)
-        return {'n': len(raw), 'columns': len(raw.columns), 'missing': cleaned.isna().sum().to_dict(), 'correlations': rows, 'activity_means': cleaned[['tree_sale', 'fish_bug_sale', 'museum_donation']].mean().to_dict(), 'activity_often': cleaned[['tree_sale', 'fish_bug_sale', 'museum_donation']].eq(4).sum().to_dict()}
+        return {'source_file': SURVEY_INPUT.relative_to(ROOT).as_posix(), 'n': len(raw), 'columns': len(raw.columns), 'missing': cleaned.isna().sum().to_dict(), 'correlations': rows, 'activity_means': cleaned[['tree_sale', 'fish_bug_sale', 'museum_donation']].mean().to_dict(), 'activity_often': cleaned[['tree_sale', 'fish_bug_sale', 'museum_donation']].eq(4).sum().to_dict()}
     metrics['survey'] = survey_analysis()
     display(pd.read_csv(TABLES / '07_fast_goal_correlations.csv'))
 else:
-    skipped['survey'] = '공개 설문 선택 원응답이 없는 상태입니다. results에서 기존 집계표를 확인할 수 있습니다.'
+    skipped['survey'] = '640명 검증본과 선택 응답 파일을 찾지 못해 설문 분석을 건너뛰었습니다.'
 
 if SURVEY_INPUT.is_file():
     scores = pd.read_csv(PROCESSED / '02_survey_responses.csv')
