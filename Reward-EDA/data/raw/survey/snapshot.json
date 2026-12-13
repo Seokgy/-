@@ -1,0 +1,9 @@
+{
+  "full_rows": 640,
+  "full_columns_in_osf_csv": 139,
+  "selected_columns": 10,
+  "full_duplicate_rows": 0,
+  "publication_variable_count": 96,
+  "source": "https://osf.io/download/7bysh/",
+  "source_sha256": "a05535ad8bab395b0e1e1adca0256156c6b71af150262f0d8cdbdd976f582b77"
+}

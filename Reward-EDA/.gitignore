@@ -1,0 +1,14 @@
+.env
+*.sqlite
+*.sqlite-*
+*.zip
+__pycache__/
+.ipynb_checkpoints/
+private/
+/rerun/
+/data/raw/turnips.rda
+/data/raw/brain/mni152_t1.nii.gz
+/data/raw/survey/vuong_selected_source.csv
+*.sav
+*.dta
+*.key

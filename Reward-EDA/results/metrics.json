@@ -1,0 +1,185 @@
+{
+  "economy": {
+    "raw": 5605,
+    "valid": 5605,
+    "items": 1458,
+    "missing_price": 0
+  },
+  "turnips": {
+    "records": 1423,
+    "weeks": 110,
+    "complete_weeks": 104,
+    "loss_weeks": 21,
+    "loan_total": 5696000
+  },
+  "nishimura": {
+    "korea_n": 72,
+    "other_n": 1365,
+    "table_total": 1437,
+    "text_total": 1436,
+    "restriction_korea": 2.63,
+    "restriction_other_weighted": 2.6197289377289374
+  },
+  "esa": {
+    "korea_n": 1005,
+    "global_n": 24216,
+    "countries": 21,
+    "global_includes_korea": true,
+    "happiness_gap_pp": -15
+  },
+  "survey": {
+    "n": 640,
+    "columns": 10,
+    "missing": {
+      "fast_goal": 0,
+      "boredom": 0,
+      "success": 0,
+      "fun": 0,
+      "enjoyment": 0,
+      "happiness": 0,
+      "play_frequency": 4,
+      "tree_sale": 0,
+      "fish_bug_sale": 0,
+      "museum_donation": 0
+    },
+    "correlations": [
+      {
+        "target": "boredom",
+        "n": 640,
+        "rho": 0.010823682314607992,
+        "lower95": -0.06829026955752482,
+        "upper95": 0.08743237509605067
+      },
+      {
+        "target": "success",
+        "n": 640,
+        "rho": 0.3377579284039687,
+        "lower95": 0.26714814524170805,
+        "upper95": 0.4084020846803011
+      },
+      {
+        "target": "fun",
+        "n": 640,
+        "rho": 0.28240393719541523,
+        "lower95": 0.20842908349939188,
+        "upper95": 0.35239045681134884
+      },
+      {
+        "target": "enjoyment",
+        "n": 640,
+        "rho": 0.4066782381821623,
+        "lower95": 0.341030843773849,
+        "upper95": 0.47240575008224345
+      },
+      {
+        "target": "happiness",
+        "n": 640,
+        "rho": 0.322459980722097,
+        "lower95": 0.2498497283355891,
+        "upper95": 0.39133748172096905
+      },
+      {
+        "target": "play_frequency",
+        "n": 636,
+        "rho": 0.1884250068158218,
+        "lower95": 0.11248162375269348,
+        "upper95": 0.26401265172909727
+      }
+    ],
+    "activity_means": {
+      "tree_sale": 2.4453125,
+      "fish_bug_sale": 3.4671875,
+      "museum_donation": 3.6171875
+    },
+    "activity_often": {
+      "tree_sale": 142,
+      "fish_bug_sale": 413,
+      "museum_donation": 459
+    }
+  },
+  "psych": {
+    "n": 640,
+    "same": 430,
+    "fun_higher": 110,
+    "enjoyment_higher": 100,
+    "rho_fun_enjoy": 0.6180801376944729,
+    "delta_rho": 0.12427430098674719,
+    "delta_ci": [
+      0.06173578467974006,
+      0.1862120246256133
+    ]
+  },
+  "discount": {
+    "countries": 61,
+    "n": 13633,
+    "paper_n": 13629,
+    "korea_n": 93,
+    "other_n": 13540,
+    "korea_mean": 9.6774194,
+    "other_weighted": 10.220683843877397,
+    "other_equal": 10.298801161666665,
+    "gap": -0.5432644438773977,
+    "korea_present_bias": 0.12903226,
+    "other_present_bias": 0.1474973374520006,
+    "other_present_n": 13146
+  },
+  "rt": {
+    "files": 118,
+    "empty": 2,
+    "all_rows": 13688,
+    "per_task": {
+      "doors": {
+        "decision": 3412,
+        "valid": 3412
+      },
+      "socialdoors": {
+        "decision": 3303,
+        "valid": 3303
+      }
+    },
+    "task_people": {
+      "doors": 58,
+      "socialdoors": 58
+    },
+    "n": 57,
+    "money": 1.7288499690920534,
+    "social": 1.9517771107139277,
+    "mean_delta": 0.22292714162187402,
+    "lower95": 0.15113644251605163,
+    "upper95": 0.2940931477360688,
+    "p": 3.999840006399744e-05
+  },
+  "roi": {
+    "raw": 88,
+    "n": 44,
+    "money": 0.9708385145022725,
+    "social": 0.9201657447945454,
+    "mean_delta": -0.050672769707727244,
+    "lower95": -0.27407807659863065,
+    "upper95": 0.18833603915901048,
+    "p": 0.6799728010879564
+  },
+  "map": {
+    "shape": [
+      65,
+      77,
+      65
+    ],
+    "nonzero": 1057,
+    "peak": 9.88720417022705,
+    "xyz": [
+      20.5,
+      -3.5,
+      -18.5
+    ],
+    "name": "Thresh zstat: Social (Decision > Baseline) > Monetary (Decision > Baseline) (Fig. 2)",
+    "thresholded": true
+  },
+  "society_context": {
+    "pisa2018_cooperation_gap_pp": 6,
+    "pisa2018_competition_gap_pp": 23,
+    "svo_classified_korea": 467,
+    "svo_classified_us": 565,
+    "education_participation_change_pp": -4.299999999999997
+  }
+}
