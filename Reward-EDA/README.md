@@ -33,3 +33,16 @@ python code/run_local.py
 ```
 
 OpenNeuro 이벤트는 선택 반응시간을, 저자 ROI와 NeuroVault 통계 지도는 각각 별도의 fMRI 대비를 다룹니다. 현대사회 부분은 OECD PISA와 사교육비 등 공개 집계를 사용했습니다. PISA 학생별 원자료와 WVS 개인 응답은 후속 후보입니다. 신규 설문은 실시하지 않았습니다.
+
+## 심화 분석
+
+[실행 노트북](code/extension.ipynb) · [Python 코드](code/extension.py) · [결과표 19개와 그래프 4개](results/extension/) · [분석 방법과 검증 기록](IMPLEMENTATION_LOG.md)
+
+Reward-EDA 폴더에서 아래 명령으로 옥스퍼드 플레이 시간과 심리 응답, 목표 달성과 재미·즐거움, 한국과 해외의 시간할인 점수 차이를 계산합니다.
+
+```sh
+python -m pip install -r requirements.txt
+python code/extension.py
+```
+
+세 연구의 참여자는 서로 다릅니다. 개인별 파생 자료는 로컬의 rerun/extension에만 생성됩니다.
