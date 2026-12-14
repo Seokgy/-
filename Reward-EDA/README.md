@@ -1,5 +1,11 @@
 # 한국인은 왜 힐링 게임에서도 열심히 살까?
 
+## 교수님 제출용 데이터
+
+[제출 데이터](data/) · [출처·변수·복원 목록](data/DATA_REGISTRY.csv) · [파일별 행 수와 해시](data/metadata/PUBLIC_FILES.csv) · [최종 결과 157행](data/processed/FINAL_VERIFIED_RESULTS.csv)
+
+집단 뇌지도 원본, 게임 경제 분석 필드와 기존 집계표를 제공한다. 개인별 자료는 공식 출처에서 로컬로 복원한다. 상세 파일 구분과 절차는 [데이터 안내](data/README.md)를 참조한다.
+
 탐색적데이터분석 · 3조 물음표 · 2026-12-14 고도화 분석 · [기존 GitHub](https://github.com/Seokgy/animal-crossing-eda) f705282 기반
 
 동물의 숲에서 집을 넓히고 돈을 모으는 일이 즐거움과 어떻게 연결될까? 한국 이용자가 상환부터 한다는 인상에서 출발해 게임 구조, 국가별 응답, 실제 플레이 시간, 목표 달성 체감, 지연 선택, 보상 처리, 문화와 경쟁·협력의 맥락을 순서대로 살폈다. 각 자료의 표본은 다르다.
@@ -41,4 +47,4 @@ python -m venv .venv
 
 기존 code, reference, graphs 및 기본 분석 표는 대조용이다. enhancements의 neuroscience와 visualization에 코드·그림·집계표가 있고 documentation에는 최종 결과와 발표 지침이 있다. 집계, 대응 비교, 순위상관, 부트스트랩, 순열, 회귀와 표준공간 좌표 변환에 Python을 썼다. LLM으로 응답이나 행동을 분류하지 않았다.
 
-공개본에는 코드·참조 집계·출처·그림만 제공한다. `_private` 전체와 이전 ZIP, 원자료 및 개인별 연결 그림은 로컬 전용이다.
+공개본에는 코드·집단 지도·선별 필드·집계·출처·그림을 제공한다. `_private` 전체와 이전 ZIP, 원자료 및 개인별 연결 그림은 로컬 전용이다.
