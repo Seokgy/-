@@ -7,11 +7,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from IPython.display import display
-ROOT = Path(__file__).resolve().parent if '__file__' in globals() else Path.cwd()
-if (ROOT / 'Reward-EDA/data/raw').is_dir():
-    ROOT = ROOT / 'Reward-EDA'
-elif not (ROOT / 'data/raw').exists() and (ROOT.parent / 'data/raw').exists():
-    ROOT = ROOT.parent
+ROOT = Path(__file__).resolve().parents[1] / '_private'
 RAW = ROOT / 'data/raw'
 if not RAW.exists():
     raise FileNotFoundError('Reward-EDA 폴더에서 실행하세요.')
@@ -46,7 +42,6 @@ def figure(fig, name, caption, bottom=0.07):
     fig.tight_layout(rect=(0, bottom, 1, 1))
     fig.text(0.025, 0.022, caption, fontsize=8.5, color='#43545B')
     fig.savefig(FIGURES / (name + '.png'), dpi=175, facecolor='white')
-    plt.show()
     plt.close(fig)
 
 def spearman_bootstrap(pair, seed):
@@ -62,11 +57,14 @@ def spearman_bootstrap(pair, seed):
 def paired_summary(delta, seed):
     rng = np.random.default_rng(seed)
     observed = delta.mean()
-    resamples = rng.choice(delta, size=(25000, len(delta)), replace=True).mean(axis=1)
+    diffs = rng.choice(delta, size=(25000, len(delta)), replace=True)
+    resamples = diffs.mean(axis=1)
     flips = (rng.choice([-1, 1], size=(25000, len(delta))) * delta).mean(axis=1)
     lo, hi = np.quantile(resamples, [0.025, 0.975])
     p = ((np.abs(flips) >= abs(observed) - 1e-12).sum() + 1) / (len(flips) + 1)
-    return {'mean_delta': float(observed), 'lower95': float(lo), 'upper95': float(hi), 'p': float(p)}
+    dz = observed / delta.std(ddof=1)
+    limits = np.quantile(diffs.mean(axis=1)/diffs.std(axis=1,ddof=1), [.025,.975])
+    return {'dz':float(dz),'dz_low':float(limits[0]),'dz_high':float(limits[1]),'mean_delta': float(observed), 'lower95': float(lo), 'upper95': float(hi), 'p': float(p)}
 
 labels = {'fish': '물고기', 'bugs': '곤충', 'sea': '해산물', 'fossils': '화석', 'art': '미술품', 'houseware': '가구', 'misc': '소품', 'wallmounted': '벽걸이'}
 rows = []
@@ -103,9 +101,9 @@ turnips = pd.read_csv(RAW / 'turnips.csv')
 turnips['date'] = pd.to_datetime(turnips.date, errors='coerce')
 turnips['price'] = pd.to_numeric(turnips.price, errors='coerce')
 turnips = turnips.dropna(subset=['date', 'price']).copy()
-turnips['week'] = turnips.date - pd.to_timedelta((turnips.date.dt.dayofweek + 1) % 7, unit='D')
-buy = turnips.loc[turnips.date.dt.dayofweek.eq(6)].groupby('week').price.agg(buy='first', buy_count='size')
-sell = turnips.loc[~turnips.date.dt.dayofweek.eq(6)].groupby('week').price.agg(sell_count='size', min_sell='min', max_sell='max')
+turnips['week'] = turnips.date - pd.to_timedelta((turnips.date.dt.day_of_week + 1) % 7, unit='D')
+buy = turnips.loc[turnips.date.dt.day_of_week.eq(6)].groupby('week').price.agg(buy='first', buy_count='size')
+sell = turnips.loc[~turnips.date.dt.day_of_week.eq(6)].groupby('week').price.agg(sell_count='size', min_sell='min', max_sell='max')
 weekly = buy.join(sell, how='outer').reset_index()
 weekly['complete'] = weekly.buy_count.eq(1) & weekly.sell_count.eq(12)
 weekly['best_margin'] = weekly.max_sell - weekly.buy
@@ -120,17 +118,17 @@ display(weekly.head(), pd.DataFrame([metrics['turnips']]))
 fig, ax = plt.subplots(figsize=(9, 4))
 ax.plot(complete.week, complete.buy, label='일요일 매입가', color=GOLD)
 ax.plot(complete.week, complete.max_sell, label='주간 최고 매도가', color=GREEN)
-ax.legend()
+ax.legend(loc='upper left',bbox_to_anchor=(1.01,1),fontsize=9)
 ax.set(ylabel='벨/개', title='한 섬의 완전 관측 주간 무 가격')
 figure(fig, '03_turnips', 'Miller 가격 일지의 CSV 변환본 · 최고가를 사전에 알 수 없음')
 fig, ax = plt.subplots(figsize=(8, 3.4))
 ax.bar(['최고가도 매입가 미만', '그 외'], [loss_weeks, len(complete) - loss_weeks], color=[GOLD, GREEN])
-ax.set(ylabel='주 수', title='최고 매도가 기준 손실 가능 주간')
+ax.set(ylabel='주 수', title='주간 최고 매도가와 매입가 비교')
 figure(fig, '04_turnip_loss', '완전 관측 주만 비교 · 실제 개인 손실률이 아님')
 fig, ax = plt.subplots(figsize=(8, 3.5))
-ax.plot(loans['단계'], loans['누적대출_벨'], 'o-', color=GREEN)
+ax.plot(loans['단계'], loans['누적대출_벨']/10000, 'o-', color=GREEN)
 ax.tick_params(axis='x', rotation=25)
-ax.set(ylabel='누적 벨', title='주택 대출 단계')
+ax.set(ylabel='누적 대출금 (만 벨)', title='주택 대출 단계')
 figure(fig, '05_loans', 'Nookipedia 주택 대출표 전사본 · 실제 이용자 상환 이력 아님', bottom=0.17)
 
 nish = pd.read_csv(RAW / 'published/nishimura_country.csv')
@@ -152,7 +150,7 @@ w = 0.34
 ax.bar(x - w / 2, nish.competition_approx, w, label='경쟁 동기', color=GREEN, hatch='//')
 ax.bar(x + w / 2, nish.recreation_approx, w, label='여가 동기', color=BLUE, hatch='//')
 ax.set(xticks=x, xticklabels=nish.country, ylim=(0, 5), ylabel='평균 점수 (약 1~5점)', title='동물의 숲 이용 동기: 공개 그림의 대략적 값')
-ax.legend(loc='upper right')
+ax.legend(loc='upper left', bbox_to_anchor=(1.01,1), frameon=False)
 figure(fig, '19_acnh_motivation_approx', '원 논문 그림 1의 눈금 판독 근삿값 · 정확한 원응답·평균값 아님, 검정에 사용하지 않음')
 fig, ax = plt.subplots(figsize=(8, 3.7))
 ax.barh(nish.country, nish.restriction_mean, color=[GREEN] + [BLUE] * 4)
@@ -174,7 +172,7 @@ ax.barh(y - 0.18, esa.korea_pct, 0.34, label='한국', color=GREEN)
 ax.barh(y + 0.18, esa.global_pct, 0.34, label='21개국 전체(한국 포함)', color=BLUE)
 ax.set(yticks=y, yticklabels=esa.metric, xlim=(0, 106), xlabel='동의 응답 비율 (%)', title='한국과 세계 조사 표본: 게임의 긍정적 경험')
 ax.invert_yaxis()
-ax.legend(loc='lower right', fontsize=9)
+ax.legend(loc='upper left', bbox_to_anchor=(1.01,1), fontsize=9)
 for i, r in esa.iterrows():
     ax.text(r.korea_pct + 1, i - 0.18, str(r.korea_pct), va='center', fontsize=8)
     ax.text(r.global_pct + 1, i + 0.18, str(r.global_pct), va='center', fontsize=8)
@@ -290,8 +288,8 @@ ax.barh(summary.group, summary['mean'], color=[GREEN, BLUE])
 ax.invert_yaxis()
 for i, r in summary.iterrows():
     ax.text(r['mean'] + 0.15, i, f"{r['mean']:.2f} (n={r.n:,})", va='center')
-ax.set(xlim=(0, 19), xlabel='시간할인 점수 (0~19)', title='한국 대 해외 60개국: 응답자 수 가중 평균')
-figure(fig, '22_korea_vs_rest_discount', 'Ruggeri 제공 국가별 집계표 · 한국 제외 비교, 인구 가중 또는 게임 성향 아님')
+ax.set(xlim=(0, 19), xlabel='시간할인 점수 (0~19)', title='한국 거주와 기타 60개국: 응답자 수 가중 평균')
+figure(fig, '22_korea_vs_rest_discount', 'Ruggeri 개인 응답의 거주국별 집계 · 한국 제외 비교, 인구 가중 또는 게임 성향 아님')
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.hist(other['mean'], bins=np.linspace(6.5, 15, 15), color=BLUE, alpha=0.8, label='해외 60개국의 평균 분포')
 ax.axvline(kr['mean'], color=GREEN, lw=3, label=f"한국 {kr['mean']:.2f}")
@@ -358,14 +356,14 @@ def reward_analysis():
     table(paired.reset_index(), '09_paired_rt')
     rt = paired_summary(paired.social_minus_money.to_numpy(), 4920)
     fig, axes = plt.subplots(1, 2, figsize=(8.1, 3.6))
-    for row in paired.itertuples():
-        axes[0].plot([0, 1], [row.doors, row.socialdoors], 'o-', alpha=0.28, markersize=2, color=BLUE)
-    axes[0].plot([0, 1], paired[['doors', 'socialdoors']].mean(), 'o-', color=GOLD, linewidth=3)
-    axes[0].set(xticks=[0, 1], xticklabels=['금전', '사회'], ylabel='개인별 중앙 반응시간 (초)', title='동일 참가자의 두 과제')
+    axes[0].bar(['금전','사회'],paired[['doors','socialdoors']].mean(),color=[GREEN,BLUE])
+    axes[0].bar_label(axes[0].containers[0],fmt='%.3f')
+    axes[0].set(ylim=(0,2.3),ylabel='반응시간 (초)',title='개인별 중앙값의 평균')
     axes[1].hist(paired.social_minus_money, bins=15, color=GREEN)
     axes[1].axvline(0, linestyle='--', color='#54686A')
-    axes[1].set(title='참가자별 과제 차이', xlabel='사회 - 금전 (초)', ylabel='참가자 수')
-    figure(fig, '10_reward_reaction', f'OpenNeuro ds004920 v1.1.3 · 대응 n={len(paired)} · 금색은 참가자별 중앙값의 평균')
+    axes[1].set(title='선택 시간의 개인 내 차이 분포', xlabel='사회 - 금전 (초)', ylabel='참가자 수')
+    axes[1].yaxis.get_major_locator().set_params(integer=True)
+    figure(fig, '10_reward_reaction', f'OpenNeuro ds004920 v1.1.3 · 대응 n={len(paired)} · 선택 단계 · 점수는 선호도와 구분')
     result = {'files': len(files), 'empty': int(audited['empty'].sum()), 'all_rows': int(audited.rows.sum()), 'per_task': audited.groupby('task')[['decision', 'valid']].sum().to_dict('index'), 'task_people': data.groupby('task').participant.nunique().to_dict(), 'n': len(paired), 'money': paired.doors.mean(), 'social': paired.socialdoors.mean(), **rt}
     return result
 metrics['rt'] = reward_analysis()
@@ -377,14 +375,18 @@ def roi_analysis():
     pairs = values.pivot(index='sub', columns='task', values='zstat').dropna()
     pairs['social_minus_money'] = pairs.socialdoors - pairs.doors
     table(pairs.reset_index().drop(columns='sub'), '10_author_roi_pairs')
+    rt_ids = set(pd.read_csv(TABLES/'09_paired_rt.csv').participant)
+    overlap = len(set(pairs.index) & rt_ids)
+    assert overlap == len(pairs) == 44 and len(rt_ids)==57
     stats = paired_summary(pairs.social_minus_money.to_numpy(), 4920)
     fig, ax = plt.subplots(figsize=(7.5, 3.3))
     ax.hist(pairs.social_minus_money, bins=14, color=BLUE)
+    ax.yaxis.get_major_locator().set_params(integer=True)
     ax.axvline(0, color='#5D6E72', linestyle='--')
     ax.axvline(stats['mean_delta'], color=GOLD, linewidth=2.5)
-    ax.set(title='복측선조체 ROI에서 보상 대비의 과제 차이', xlabel='사회 - 금전 (저자 제공 평균 Z의 차이)', ylabel='대응 참가자 수')
-    figure(fig, '11_reward_roi', f'DVS-Lab 공개 분석표 · 대응 n={len(pairs)} · 금색 선은 평균 차이')
-    return {'raw': len(values), 'n': len(pairs), 'money': pairs.doors.mean(), 'social': pairs.socialdoors.mean(), **stats}
+    ax.set(title='복측선조체 ROI · 피드백 관련 통계의 과제 차이', xlabel='사회 - 금전 (저자 제공 Z의 차이)', ylabel='대응 참가자 수')
+    figure(fig, '11_reward_roi', f'DVS-Lab 공개 분석표 · 대응 n={len(pairs)} · RT 57명에 포함 · 금색은 평균 차이')
+    return {'rt_overlap': overlap, 'raw': len(values), 'n': len(pairs), 'money': pairs.doors.mean(), 'social': pairs.socialdoors.mean(), **stats}
 metrics['roi'] = roi_analysis()
 display(pd.DataFrame([metrics['roi']]))
 
@@ -412,24 +414,34 @@ meta = read_json(brain / 'map_790566.json')
 metrics['map'] = {'shape': list(vol.shape), 'nonzero': active, 'peak': float(vol[peak]), 'xyz': xyz.tolist(), 'name': meta['name'], 'thresholded': meta['is_thresholded']}
 table(pd.DataFrame([metrics['map']]), '18_brain_map')
 fig, ax = plt.subplots(figsize=(6.7, 4.5))
+assert meta['number_of_subjects']==44 and meta['is_thresholded'] and 'Social (Decision > Baseline) > Monetary (Decision > Baseline)' in meta['name']
+assert np.allclose(xyz,[20.5,-3.5,-18.5]) and active==1057
 background_file = brain / 'mni152_t1.nii.gz'
 caption = 'NeuroVault 790566 · 연구자 제공 역치 적용 집단 통계 지도'
 if background_file.is_file():
     anatomy, aff_bg = load_nifti_sform(background_file)
+    nz = np.argwhere(vol!=0)
+    world = np.c_[nz,np.ones(len(nz))] @ aff.T
+    indices = np.rint(world @ np.linalg.inv(aff_bg).T).astype(int)
+    ok = ((indices[:,:3]>=0)&(indices[:,:3]<anatomy.shape)).all(axis=1)
+    assert ok.all() and (anatomy[tuple(indices[:,:3].T)]>0).all()
+    error_mm = np.linalg.norm((indices @ aff_bg.T-world)[:,:3],axis=1).max()
+    metrics['alignment'] = dict(inside=int(ok.sum()),max_grid_mm=float(error_mm))
     xy = np.indices(vol.shape[:2]).reshape(2, -1).T
     locations = np.column_stack([xy, np.full(len(xy), peak[2]), np.ones(len(xy))])
     vox = np.rint((locations @ (np.linalg.inv(aff_bg) @ aff).T)[:, :3]).astype(int)
     inside = ((vox >= 0) & (vox < np.array(anatomy.shape))).all(axis=1)
     background = np.zeros(len(vox))
     background[inside] = anatomy[tuple(vox[inside].T)]
-    ax.imshow(background.reshape(vol.shape[:2]).T, cmap='gray', origin='lower', vmax=np.percentile(background, 99))
+    # Template alignment is checked locally. No template pixels in public images.
 else:
-    ax.set_facecolor('#EEEEEC')
-    caption += ' · 해부 배경 없이 표시'
+
     skipped['anatomical_background'] = '집단 Z지도와 수치 계산에는 영향이 없습니다.'
+ax.set_facecolor('#EEEEEC')
+caption += ' · 해부 배경 생략'
 im = ax.imshow(np.ma.masked_less_equal(vol[:, :, peak[2]].T, 0), cmap='YlOrRd', origin='lower', alpha=0.85)
-fig.colorbar(im, ax=ax, label='Z')
-ax.set(title=f'사회 선택 > 금전 선택: z={xyz[2]:.1f} mm', xticks=[], yticks=[])
+fig.colorbar(im, ax=ax, label='집단 Z 통계량')
+ax.set(title=f'선택 대비 차이 (사회 - 금전) · z={xyz[2]:.1f} mm', xticks=[], yticks=[])
 figure(fig, '12_brain_map', caption)
 display(pd.DataFrame([metrics['map']]))
 
@@ -449,7 +461,7 @@ for year in (2018,2022):
     ax.invert_yaxis()
     ax.set_xlim(0,110)
     ax.set_xlabel('응답 비율 (%)')
-    ax.legend(loc='lower right')
+    ax.legend(loc='upper left',bbox_to_anchor=(1.01,1),frameon=False)
     ax.set_title(f'PISA {year}: 한국과 OECD 평균')
     figure(fig,f'{26 if year==2018 else 27}_pisa_{year}','출처: OECD PISA 한국 국가보고서. 공개 집계 재시각화; 서로 다른 문항.')
 svo = pd.read_csv(RAW / 'society/svo_published_counts.csv')

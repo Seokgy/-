@@ -5,8 +5,7 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 import pyreadr
 
-base = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
-root = next(p for p in [base, base.parent, base / "Reward-EDA"] if (p / "data/raw").is_dir())
+root = Path(__file__).resolve().parents[1] / "_private"
 raw = root / "data/raw"
 out = root / "results/extension"
 out.mkdir(parents=True, exist_ok=True)
@@ -42,7 +41,7 @@ def correlation(data, x, y, controls=()):
 
 headers = ["x","y","control","n","rho","lo","hi"]
 def forest(data, labels, title, name, xlabel="스피어만 순위상관과 95% 구간"):
-    fig, ax = plt.subplots(figsize=(8, max(3, .38*len(labels)+1.6)))
+    fig, ax = plt.subplots(figsize=(9.8, max(3.4, .42*len(labels)+1.8)))
     ax.axvline(0, color="#879694", lw=1)
     ax.errorbar(data.rho,range(len(labels)),xerr=[data.rho-data.lo,data.hi-data.rho],fmt="o",color="#086c65",capsize=4)
     ax.set(yticks=range(len(labels)),yticklabels=labels,title=title,xlabel=xlabel)
@@ -66,7 +65,8 @@ for source, name in [("lc_recorded_at","start"),("nc_recorded_at","end")]:
     times = pd.to_datetime(logs[source], format="%m/%d/%Y %H:%M", errors="coerce")
     logs[name] = times.dt.tz_localize("America/Los_Angeles",ambiguous="NaT",nonexistent="NaT").dt.tz_convert("UTC")
 logs["hours"] = logs.duration/3600
-audit["start_ge_end"] = logs.start.ge(logs.end).sum()
+audit["all_equal"] = logs.start.eq(logs.end).sum()
+audit["all_reversed"] = logs.start.gt(logs.end).sum()
 audit["unparsed_or_dst"] = logs[["start","end"]].isna().any(axis=1).sum()
 audit["duration_over_24h"] = (logs.hours>24).sum()
 all_sessions = logs.drop_duplicates().loc[lambda x: x.hours.gt(0) & x.hashed_id.notna()].copy()
@@ -84,7 +84,12 @@ audit["matched_ids"] = joined.hashed_id.nunique()
 window = joined.loc[(joined.start>=joined.created-pd.Timedelta(days=14)) & (joined.start<joined.created) & (joined.end<joined.created)].copy()
 window["day"] = window.start.dt.tz_convert("America/Los_Angeles").dt.date
 audit["in_window_rows"]=len(window)
-audit["window_start_ge_end"]=window.start.ge(window.end).sum()
+audit.update(window_equal=int((window.start==window.end).sum()),
+             window_reversed=int((window.start>window.end).sum()),
+             window_increasing=int((window.start<window.end).sum()),
+             window_end_before_lower=int((window.end<window.created-pd.Timedelta(days=14)).sum()),
+             window_over_24h=int((window.hours>24).sum()))
+assert audit["window_equal"]+audit["window_reversed"]+audit["window_increasing"]==len(window)
 def players(frame):
     user = frame.groupby("hashed_id").agg(hours=("hours","sum"),sessions=("hours","size"),active_days=("day","nunique"),first=("day","min"),last=("day","max"),enjoyment=("enjoyment","first"),competence=("competence","first"),autonomy=("autonomy","first"))
     user["span_days"] = (pd.to_datetime(user["last"])-pd.to_datetime(user["first"])).dt.days+1
@@ -109,14 +114,30 @@ for freq in ["D","W","M"]:
         ax.set(title="설문 전 14일에 포함된 세션의 날짜별 총시간",ylabel="시간 합계",xlabel="미국 태평양 현지 시작일 · 날짜별 관찰 인원 상이")
         ax.set_xticks(range(0,len(agg),3),agg.day.iloc[::3],rotation=25)
         plot("01_calendar")
-strict=players(window.loc[(window.start<window.end)&(window.hours<=24)])
+strict_rows=window.loc[(window.start<window.end)&(window.hours<=24)]
+strict=players(strict_rows)
+reverse_rows=window.loc[window.start<=window.end]
+no_reverse=players(reverse_rows)
+assert audit["users_over_336h"]==0
+sizes={"main":(len(window),len(people)),"strict":(len(strict_rows),len(strict)),"no_reverse":(len(reverse_rows),len(no_reverse))}
+# Use a separate stream for the middle condition to preserve existing bootstrap draws.
+
 results=[]
 for variant,frame in [("main",people),("strict",strict)]:
     for y in fields[2:]:
         results.append([variant,*correlation(frame,"hours",y)])
+old_rng=rng
+rng=np.random.default_rng(20261215)
+for y in fields[2:]:
+    results.append(["no_reverse",*correlation(no_reverse,"hours",y)])
+rng=old_rng
 effects=pd.DataFrame(results,columns=["sample",*headers])
+for i,k in enumerate(["sessions","ids"]):
+    effects[k]=effects["sample"].map(lambda x:sizes[x][i])
 save(effects,"01_time_psych")
-forest(effects.iloc[:3],["즐거움","유능감","자율성"],"설문 전 14일 플레이 시간과 심리 응답","01_time_psych")
+view=effects.iloc[[0,6,3,1,7,4,2,8,5]]
+labels=[f"{term} · {cond}  (n={n:,})" for (term,cond),n in zip([(term,cond) for term in ["즐거움","유능감","자율성"] for cond in ["기본","역전만 제외","엄격"]],view.n)]
+forest(view,labels,"설문 전 14일 이용시간과 심리 응답","01_time_psych","순위상관 ρ와 95% 구간 · 엄격 기준은 시작 < 종료, 길이 24시간 이하")
 print(audit,effects.to_string(index=False))
 
 book = pd.read_csv(raw/"survey/codebook.csv")
@@ -199,7 +220,7 @@ for label,cols in [("raw",["korea"]),("age_gender",["korea","age10"]),("age_gend
 model=pd.DataFrame(models,columns=["model","term","n","beta","se_HC3","lo","hi"])
 save(model,"03_model")
 kr=model.loc[model.term=="korea"].rename(columns={"beta":"rho"})
-forest(kr,["통제 전","연령·성별","연령·성별·국내 소득 순위"],"시간할인 점수 차이 · 한국 거주 응답자와 그 외 응답자","03_model","한국 거주 지표 회귀계수 (점) · HC3 95% 구간")
+forest(kr,["통제 전","연령·성별","연령·성별·거주국 내 소득 순위"],"시간할인 점수 차이 · 한국 거주 응답자와 그 외 응답자","03_model","한국 거주 지표 회귀계수 (점) · HC3 95% 구간")
 rates=[]
 for name in ["presbias","absolmag","gainloss","delayspeed","subaddit"]:
     for key,subset in original.groupby(original.Residence.eq("South_Korea")):
