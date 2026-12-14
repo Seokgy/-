@@ -30,7 +30,7 @@ for i,(t,s,c) in enumerate([('금전 과제','문 2개 중 선택',blue),('사�
     for x in [.28,.63]:arrow(ax,x,y+.105,x+.07,y+.105)
 for i,(t,s) in enumerate([('① 행동 · 57명','선택 시 반응시간 (초)\\n개인별 중앙값 비교'),('② 선택 지도 · 44명','사회 선택과 금전 선택의\\n기준선 대비 차이 (집단 Z)'),('③ 피드백 ROI · 44명','VS 관련 저자 요약 Z\\n이득과 손실 대비')]):
     box(ax,.015+i*.333,.04,.30,.26,t,s.replace('\\n','\n'))
-save(fig,'experiment','task_enhanced','같은 실험에서 무엇을 언제 측정했을까?','OpenNeuro 59명 자료   |   과제당 60시행 설계, 각 결과 50%   ·   두 과제를 모두 수행한 사람끼리 비교','Smith et al. (2024), Table 1  ·  ds004920  ·  NeuroVault 790566    |    ROI 44명 전원이 행동 분석에 포함됨')
+save(fig,'experiment','task_enhanced','같은 실험에서 무엇을 언제 측정했을까?','OpenNeuro 59명 자료   |   과제당 60시행 설계, 각 결과 50%   ·   두 과제를 모두 수행한 사람끼리 비교','Wyngaarden et al. (2024), Table 1  ·  ds004920  ·  NeuroVault 790566    |    ROI 44명 전원이 행동 분석에 포함됨')
 k=read(B/'tables/25_kang_published_vmpfc.csv')
 fig,ax=plt.subplots(figsize=(10,5.4))
 for j,(_,r) in enumerate(k.iterrows()):

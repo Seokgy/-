@@ -93,7 +93,7 @@ for group in range(2):
 csv(pd.DataFrame(anatomy,columns=['region','name','labels','x','y','z']),'anatomy')
 norm=Normalize(0,float(vol.max()))
 cmap=plt.get_cmap('inferno')
-foot='NeuroVault 790566  ·  Smith et al. 2024  ·  MNI ICBM152 2009a   |   L/R 좌/우   P/A 뒤/앞   S/I 위/아래'
+foot='NeuroVault 790566  ·  Wyngaarden et al. 2024  ·  MNI ICBM152 2009a   |   L/R 좌/우   P/A 뒤/앞   S/I 위/아래'
 coord='MNI (20.5, -3.5, -18.5) mm   ·   최대 Z = %.3f   ·   원 역치 유지   ·   n = 44'%vol.max()
 for mode,dims in [('sagittal',[0]),('coronal',[1]),('axial',[2]),('triplanar',[0,1,2]),('glass',[0,1,2]),('montage',[2]*6)]:
     cols=min(3,len(dims))

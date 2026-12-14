@@ -22,7 +22,7 @@ def fence(s):
     l,h=s.quantile([.25,.75])
     return s.between(l-1.5*(h-l),h+1.5*(h-l))
 paired=[]
-for name,g,unit,title,step,src in [('reaction_time',rt,'초','선택 반응시간','참가자별 중앙값','OpenNeuro ds004920 v1.1.3'),('roi',roi,'Z','복측선조체 ROI','저자 제공 피드백 관련 통계','DVS-Lab  ·  Smith et al. (2024)')]:
+for name,g,unit,title,step,src in [('reaction_time',rt,'초','선택 반응시간','참가자별 중앙값','OpenNeuro ds004920 v1.1.3'),('roi',roi,'Z','복측선조체 ROI','저자 제공 피드백 관련 통계','DVS-Lab  ·  Wyngaarden et al. (2024)')]:
     diff=g.socialdoors-g.doors
     for case,sel in [('all',diff),('IQR',diff[fence(diff)])]:
         boot=np.random.default_rng(4920).choice(sel,size=(25000,len(sel)))
